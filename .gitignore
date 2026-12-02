@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+release/
+.superpowers/
+attachments/
+*.local
+*.log
