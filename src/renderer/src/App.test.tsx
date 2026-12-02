@@ -52,6 +52,6 @@ describe('workbench shell', () => {
     expect(screen.getAllByText('问题定义').length).toBeGreaterThan(0)
     expect(screen.getAllByText('恢复工作台').length).toBeGreaterThan(0)
     expect(screen.getAllByText('显示当前上下文和下一步').length).toBeGreaterThan(0)
-    expect(screen.getByText(/页面已恢复/)).toBeInTheDocument()
+    expect(screen.getAllByText(/页面已恢复/).length).toBeGreaterThan(0)
   })
 })

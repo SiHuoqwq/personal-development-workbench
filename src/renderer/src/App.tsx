@@ -1,24 +1,35 @@
 import { useEffect, useMemo, useState } from 'react'
 import type {
   AddTaskInput,
+  AiActivityInput,
+  ArtifactRecord,
+  FeedbackInput,
   ProjectImportResult,
   ProjectRecord,
+  ValidationInput,
   WorkbenchBridge,
   WorkflowStageId,
 } from '../../shared/types'
 import {
+  addArtifact,
+  addFeedback,
   activateTask,
   addTask,
   advanceStage,
+  addValidation,
   completeTask,
   confirmStage,
   pauseProject,
+  recordAiActivity,
   resumeProject,
 } from '../../shared/project-state'
+import ActivityPanel from './components/ActivityPanel'
+import FeedbackPanel from './components/FeedbackPanel'
 import ImportProjectDialog from './components/ImportProjectDialog'
 import ProjectHeader from './components/ProjectHeader'
 import ProjectSidebar from './components/ProjectSidebar'
 import StageDetail from './components/StageDetail'
+import ValidationPanel from './components/ValidationPanel'
 import WorkflowTimeline from './components/WorkflowTimeline'
 
 function getBridge(): WorkbenchBridge | null {
@@ -82,6 +93,27 @@ export default function App() {
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : '更新项目失败')
     }
+  }
+
+  async function handleAttachArtifact(stageId: WorkflowStageId, taskId: string | null): Promise<ArtifactRecord | null> {
+    const bridge = getBridge()
+    if (!bridge || !selectedProject) {
+      setError('当前窗口没有连接本地文件系统')
+      return null
+    }
+    const sourcePath = await bridge.pickAttachment()
+    if (!sourcePath) {
+      return null
+    }
+    const artifact = await bridge.copyAttachment(
+      sourcePath,
+      selectedProject.id,
+      stageId,
+      taskId,
+    )
+    await persistProject(addArtifact(selectedProject, artifact))
+    setError(null)
+    return artifact
   }
 
   function handleSelectProject(projectId: string) {
@@ -169,6 +201,23 @@ export default function App() {
               onConfirmStage={(note) => void applyProjectUpdate((project) => confirmStage(project, activeStageId, note))}
               onAdvanceStage={() => void applyProjectUpdate((project) => advanceStage(project, activeStageId))}
             />
+            <ActivityPanel
+              project={selectedProject}
+              stageId={activeStageId}
+              onRecord={(input: AiActivityInput) => void applyProjectUpdate((project) => recordAiActivity(project, input))}
+            />
+            <FeedbackPanel
+              project={selectedProject}
+              stageId={activeStageId}
+              onAdd={(input: FeedbackInput) => void applyProjectUpdate((project) => addFeedback(project, input))}
+              onAttach={handleAttachArtifact}
+            />
+            <ValidationPanel
+              project={selectedProject}
+              stageId={activeStageId}
+              onAdd={(input: ValidationInput) => void applyProjectUpdate((project) => addValidation(project, input))}
+              onAttach={handleAttachArtifact}
+            />
           </div>
           <aside className="dashboard__aside">
             <section className="resume-card panel">
@@ -190,8 +239,13 @@ export default function App() {
               </div>
             </section>
             <section className="signal-card panel">
-              <p className="eyebrow">WORKBENCH NOTE</p>
-              <p>每个关键阶段都由你确认后继续。AI 的工作、外部工具和反馈记录会在后续面板中汇总到这里。</p>
+              <p className="eyebrow">WORKFLOW SIGNALS</p>
+              <p>AI 工作记录、实际使用反馈和验证结果都按阶段保存，下一次打开项目时可以从同一个上下文继续。</p>
+              <div className="signal-card__stats">
+                <span><strong>{selectedProject.activities.length}</strong> 次 AI 工作</span>
+                <span><strong>{selectedProject.feedback.length}</strong> 条反馈</span>
+                <span><strong>{selectedProject.validations.length}</strong> 次验证</span>
+              </div>
             </section>
           </aside>
         </div>
