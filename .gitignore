@@ -4,5 +4,6 @@ out/
 release/
 .superpowers/
 attachments/
+.test-data/
 *.local
 *.log
