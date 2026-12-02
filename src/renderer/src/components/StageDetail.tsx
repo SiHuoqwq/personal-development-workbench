@@ -7,18 +7,21 @@ interface StageDetailProps {
   stageId: WorkflowStageId
   onAddTask: (input: AddTaskInput) => void
   onActivateTask: (taskId: string) => void
-  onCompleteTask: (taskId: string) => void
+  onCompleteTask: (taskId: string, note: string) => void
   onConfirmStage: (note: string) => void
   onAdvanceStage: () => void
 }
 
-function TaskRow({ task, onActivate, onComplete }: {
+function TaskRow({ task, canAct, onActivate, onComplete }: {
   task: TaskRecord
+  canAct: boolean
   onActivate: () => void
-  onComplete: () => void
+  onComplete: (note: string) => void
 }) {
   const isActive = task.status === 'in-progress'
   const isCompleted = task.status === 'completed'
+  const [confirming, setConfirming] = useState(false)
+  const [note, setNote] = useState('')
   return (
     <article className={`task-row ${isActive ? 'task-row--active' : ''} ${isCompleted ? 'task-row--completed' : ''}`}>
       <span className="task-row__status" aria-hidden="true">{isCompleted ? '✓' : isActive ? '●' : '○'}</span>
@@ -26,10 +29,19 @@ function TaskRow({ task, onActivate, onComplete }: {
         <strong>{task.title}</strong>
         <small>{task.completionCriteria}</small>
       </div>
-      {!isCompleted && (
+      {!isCompleted && canAct && (
         <div className="task-row__actions">
           {!isActive && <button className="text-button" type="button" onClick={onActivate}>开始</button>}
-          {isActive && <button className="text-button text-button--accent" type="button" onClick={onComplete}>完成</button>}
+          {isActive && !confirming && <button className="text-button text-button--accent" type="button" onClick={() => setConfirming(true)}>完成</button>}
+          {isActive && confirming && (
+            <div className="task-completion-confirm">
+              <textarea aria-label="完成说明" rows={2} placeholder="记录完成依据" value={note} onChange={(event) => setNote(event.target.value)} />
+              <div>
+                <button className="text-button" type="button" onClick={() => setConfirming(false)}>取消</button>
+                <button className="text-button text-button--accent" type="button" onClick={() => onComplete(note)}>确认完成</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </article>
@@ -90,8 +102,9 @@ export default function StageDetail({
           <TaskRow
             key={task.id}
             task={task}
+            canAct={isCurrent}
             onActivate={() => onActivateTask(task.id)}
-            onComplete={() => onCompleteTask(task.id)}
+            onComplete={(note) => onCompleteTask(task.id, note)}
           />
         ))}
       </div>

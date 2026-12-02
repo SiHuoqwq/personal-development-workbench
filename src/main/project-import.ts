@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises'
+import { realpath, stat } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 import type { ProjectImportResult, WorkbenchData } from '../shared/types'
 import { createProjectRecord, normalizeProjectPath } from '../shared/workflow'
@@ -22,7 +22,9 @@ export async function importProjectFolder(
     throw new Error('Project path must be a directory')
   }
 
-  const normalizedRootPath = normalizeProjectPath(resolvedPath)
+  const canonicalPath = await realpath(resolvedPath)
+
+  const normalizedRootPath = normalizeProjectPath(canonicalPath)
   const existingProject = existing.projects.find(
     (project) => project.normalizedRootPath === normalizedRootPath,
   )
@@ -30,6 +32,6 @@ export async function importProjectFolder(
     return { project: existingProject, created: false }
   }
 
-  const project = createProjectRecord(createId('project'), basename(resolvedPath), resolvedPath)
+  const project = createProjectRecord(createId('project'), basename(canonicalPath), canonicalPath)
   return { project, created: true }
 }

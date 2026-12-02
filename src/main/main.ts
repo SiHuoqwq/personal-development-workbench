@@ -18,8 +18,8 @@ function registerIpcHandlers() {
   ipcMain.handle('workbench:import-project-folder', async (_event, rootPath: string) => {
     const store = createProjectStore()
     const result = await importProjectFolder(rootPath, await store.load())
-    await store.upsertProject(result.project)
-    return result
+    const project = await store.upsertProject(result.project)
+    return { project, created: result.created && project.id === result.project.id }
   })
 
   ipcMain.handle('workbench:save-project', async (_event, project: ProjectRecord) => {
@@ -96,4 +96,3 @@ app.on('window-all-closed', () => {
     app.quit()
   }
 })
-

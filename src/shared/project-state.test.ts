@@ -7,8 +7,12 @@ import {
   createProjectRecord,
   pauseProject,
   addFeedback,
+  addArtifact,
   addValidation,
+  correctHistoryEntry,
   recordAiActivity,
+  advanceStage,
+  confirmStage,
 } from './project-state'
 
 describe('project state', () => {
@@ -16,12 +20,12 @@ describe('project state', () => {
     let project = createProjectRecord('p-1', 'Demo', 'C:\\Projects\\Demo')
     project = addTask(project, {
       title: '整理方案',
-      stageId: 'solution-comparison',
+      stageId: 'problem-definition',
       completionCriteria: '候选方案已记录',
     })
     project = addTask(project, {
       title: '补充约束',
-      stageId: 'solution-comparison',
+      stageId: 'problem-definition',
       completionCriteria: '约束已记录',
     })
 
@@ -102,5 +106,60 @@ describe('project state', () => {
       'validation-recorded',
     ]))
     expect(project.resumeSnapshot.recentAiTools).toContain('DSH')
+  })
+
+  it('requires passed validation before confirming the validation stage', () => {
+    let project = createProjectRecord('p-1', 'Demo', 'C:\\Projects\\Demo')
+    const stageIds = project.stages.map((stage) => stage.id)
+    for (const stageId of stageIds.slice(0, -2)) {
+      project = confirmStage(project, stageId, '阶段已检查')
+      project = advanceStage(project, stageId)
+    }
+    project = addValidation(project, {
+      stageId: 'validation',
+      result: 'failed',
+      notes: '仍有问题',
+    })
+
+    expect(() => confirmStage(project, 'validation')).toThrow('Validation requires a passed result')
+  })
+
+  it('keeps task activation and completion inside the current stage', () => {
+    let project = createProjectRecord('p-1', 'Demo', 'C:\\Projects\\Demo')
+    project = addTask(project, {
+      title: '当前任务',
+      stageId: 'problem-definition',
+      completionCriteria: '问题已写清楚',
+    })
+    project = addTask(project, {
+      title: '未来任务',
+      stageId: 'implementation',
+      completionCriteria: '代码已完成',
+    })
+
+    expect(() => activateTask(project, project.tasks[1].id)).toThrow('Task belongs to another stage')
+    project = activateTask(project, project.tasks[0].id)
+    expect(() => completeTask(project, project.tasks[1].id)).toThrow('Task belongs to another stage')
+  })
+
+  it('records attachment history and preserves a trace when a history summary is corrected', () => {
+    let project = createProjectRecord('p-1', 'Demo', 'C:\\Projects\\Demo')
+    project = addArtifact(project, {
+      id: 'artifact-1',
+      projectId: 'p-1',
+      name: 'feedback.png',
+      localPath: 'C:\\workbench\\feedback.png',
+      originalPath: 'C:\\screenshots\\feedback.png',
+      mediaType: 'image/png',
+      stageId: 'actual-use',
+      taskId: null,
+      createdAt: new Date().toISOString(),
+    })
+    const entryId = project.history.at(-1)?.id ?? ''
+    project = correctHistoryEntry(project, entryId, '反馈截图已补充')
+
+    expect(project.history.at(-2)?.summary).toBe('反馈截图已补充')
+    expect(project.history.at(-1)?.type).toBe('record-corrected')
+    expect(project.history.at(-1)?.summary).toContain('添加附件：feedback.png')
   })
 })

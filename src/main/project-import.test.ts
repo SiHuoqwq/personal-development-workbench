@@ -1,5 +1,6 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import { copyAttachment } from './attachment-store'
@@ -15,7 +16,7 @@ describe('project import', () => {
 
       expect(first.created).toBe(true)
       expect(first.project.name).toBe(basename(root))
-      expect(first.project.normalizedRootPath).toBe(root.toLowerCase())
+      expect(first.project.normalizedRootPath).toBe((await realpath(root)).toLowerCase())
       expect(second.created).toBe(false)
       expect(second.project.id).toBe(first.project.id)
     } finally {

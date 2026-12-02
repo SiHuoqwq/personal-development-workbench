@@ -28,6 +28,7 @@ describe('activity and validation panels', () => {
         stageId="implementation"
         onRecord={vi.fn()}
         onSelectStage={vi.fn()}
+        onCorrectHistory={vi.fn()}
       />,
     )
 

@@ -61,6 +61,12 @@ export function confirmStage(project: ProjectRecord, stageId: WorkflowStageId, n
   if (stageId !== project.currentStageId) {
     throw new Error('Only the current stage can be confirmed')
   }
+  if (stageId === 'validation') {
+    const latestValidation = project.validations.filter((validation) => validation.stageId === stageId).at(-1)
+    if (latestValidation?.result !== 'passed') {
+      throw new Error('Validation requires a passed result')
+    }
+  }
   if (stage.confirmedAt) {
     return project
   }
@@ -166,6 +172,9 @@ export function activateTask(project: ProjectRecord, taskId: string): ProjectRec
   if (!task) {
     throw new Error(`Unknown task: ${taskId}`)
   }
+  if (task.stageId !== project.currentStageId) {
+    throw new Error('Task belongs to another stage')
+  }
   const timestamp = now()
   return updateProject(project, () =>
     addHistory(
@@ -195,6 +204,12 @@ export function completeTask(project: ProjectRecord, taskId: string, note = ''):
   const task = project.tasks.find((candidate) => candidate.id === taskId)
   if (!task) {
     throw new Error(`Unknown task: ${taskId}`)
+  }
+  if (task.stageId !== project.currentStageId) {
+    throw new Error('Task belongs to another stage')
+  }
+  if (project.currentTaskId !== taskId) {
+    throw new Error('Only the current task can be completed')
   }
   const timestamp = now()
   return updateProject(project, () =>
@@ -333,10 +348,50 @@ export function addValidation(project: ProjectRecord, input: ValidationInput): P
 }
 
 export function addArtifact(project: ProjectRecord, artifact: ArtifactRecord): ProjectRecord {
-  return updateProject(project, (current) => ({
-    ...current,
-    artifacts: [...current.artifacts, artifact],
-  }))
+  return updateProject(project, () =>
+    addHistory(
+      { ...project, artifacts: [...project.artifacts, artifact] },
+      {
+        type: 'artifact-added',
+        summary: `添加附件：${artifact.name}`,
+        stageId: artifact.stageId,
+        taskId: artifact.taskId,
+        source: 'user',
+      },
+    ),
+  )
+}
+
+export function correctHistoryEntry(
+  project: ProjectRecord,
+  entryId: string,
+  correctedSummary: string,
+): ProjectRecord {
+  const entry = project.history.find((candidate) => candidate.id === entryId)
+  if (!entry) {
+    throw new Error(`Unknown history entry: ${entryId}`)
+  }
+  const summary = correctedSummary.trim()
+  if (!summary) {
+    throw new Error('Corrected summary cannot be empty')
+  }
+  return updateProject(project, () =>
+    addHistory(
+      {
+        ...project,
+        history: project.history.map((candidate) =>
+          candidate.id === entryId ? { ...candidate, summary } : candidate,
+        ),
+      },
+      {
+        type: 'record-corrected',
+        summary: `修正记录：${entry.summary} → ${summary}`,
+        stageId: entry.stageId,
+        taskId: entry.taskId,
+        source: 'user',
+      },
+    ),
+  )
 }
 
 export function createResumeSnapshot(project: ProjectRecord): ResumeSnapshot {
@@ -347,6 +402,7 @@ export function createResumeSnapshot(project: ProjectRecord): ResumeSnapshot {
     .find((entry) => entry.type === 'task-completed' || entry.type === 'stage-advanced' || entry.type === 'project-imported')
   const latestFeedback = project.feedback.at(-1)
   const latestValidation = project.validations.at(-1)
+  const latestCurrentValidation = project.validations.filter((validation) => validation.stageId === project.currentStageId).at(-1)
   const recentAiTools = [...new Set(project.activities.slice(-5).reverse().map((activity) => activity.tool))]
   let nextAction = currentTask?.title ?? currentStage?.description ?? '选择一个下一步动作'
   let waitingFor = '用户'
@@ -356,6 +412,11 @@ export function createResumeSnapshot(project: ProjectRecord): ResumeSnapshot {
   } else if (currentStage?.confirmedAt) {
     nextAction = '推进到下一阶段'
     waitingFor = '工作台'
+  } else if (currentStage?.id === 'validation' && latestCurrentValidation) {
+    nextAction = latestCurrentValidation.result === 'passed'
+      ? '确认验证结果并推进'
+      : '根据验证结果继续修改'
+    waitingFor = latestCurrentValidation.result === 'passed' ? '用户' : '用户或 AI'
   } else if (currentTask) {
     nextAction = currentTask.completionCriteria
     waitingFor = '用户或 AI'

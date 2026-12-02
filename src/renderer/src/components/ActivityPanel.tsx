@@ -7,6 +7,7 @@ interface ActivityPanelProps {
   stageId: WorkflowStageId
   onRecord: (input: AiActivityInput) => void
   onSelectStage: (stageId: WorkflowStageId) => void
+  onCorrectHistory: (entryId: string, summary: string) => void
 }
 
 const historyLabels: Record<string, string> = {
@@ -19,13 +20,16 @@ const historyLabels: Record<string, string> = {
   'project-paused': '项目暂停',
   'project-resumed': '项目恢复',
   'ai-activity-recorded': 'AI 工作',
+  'artifact-added': '添加附件',
   'feedback-added': '提交反馈',
   'validation-recorded': '验证记录',
   'record-corrected': '记录修正',
 }
 
-export default function ActivityPanel({ project, stageId, onRecord, onSelectStage }: ActivityPanelProps) {
+export default function ActivityPanel({ project, stageId, onRecord, onSelectStage, onCorrectHistory }: ActivityPanelProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null)
+  const [correctionSummary, setCorrectionSummary] = useState('')
   const stageActivities = project.activities
     .filter((activity) => activity.stageId === stageId)
     .slice()
@@ -91,6 +95,23 @@ export default function ActivityPanel({ project, stageId, onRecord, onSelectStag
                     {entry.stageId && <button type="button" onClick={() => onSelectStage(entry.stageId!)}>阶段：{project.stages.find((stage) => stage.id === entry.stageId)?.title ?? entry.stageId}</button>}
                     {task && <span>任务：{task.title}</span>}
                     <span>来源：{entry.source === 'ai' ? 'AI' : entry.source === 'user' ? '你' : '系统'}</span>
+                    {editingHistoryId === entry.id ? (
+                      <div className="history-correction">
+                        <input aria-label="修正内容" value={correctionSummary} onChange={(event) => setCorrectionSummary(event.target.value)} />
+                        <button type="button" onClick={() => {
+                          if (!correctionSummary.trim()) return
+                          onCorrectHistory(entry.id, correctionSummary)
+                          setEditingHistoryId(null)
+                          setCorrectionSummary('')
+                        }}>保存修正</button>
+                        <button type="button" onClick={() => setEditingHistoryId(null)}>取消</button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => {
+                        setEditingHistoryId(entry.id)
+                        setCorrectionSummary(entry.summary)
+                      }}>修正</button>
+                    )}
                   </div>
                 </div>
               </article>

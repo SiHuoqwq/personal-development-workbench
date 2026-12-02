@@ -19,6 +19,7 @@ import {
   addValidation,
   completeTask,
   confirmStage,
+  correctHistoryEntry,
   pauseProject,
   recordAiActivity,
   resumeProject,
@@ -197,7 +198,7 @@ export default function App() {
               stageId={activeStageId}
               onAddTask={(input: AddTaskInput) => void applyProjectUpdate((project) => addTask(project, input))}
               onActivateTask={(taskId) => void applyProjectUpdate((project) => activateTask(project, taskId))}
-              onCompleteTask={(taskId) => void applyProjectUpdate((project) => completeTask(project, taskId))}
+              onCompleteTask={(taskId, note) => void applyProjectUpdate((project) => completeTask(project, taskId, note))}
               onConfirmStage={(note) => void applyProjectUpdate((project) => confirmStage(project, activeStageId, note))}
               onAdvanceStage={() => void applyProjectUpdate((project) => advanceStage(project, activeStageId))}
             />
@@ -206,6 +207,7 @@ export default function App() {
               stageId={activeStageId}
               onRecord={(input: AiActivityInput) => void applyProjectUpdate((project) => recordAiActivity(project, input))}
               onSelectStage={setSelectedStageId}
+              onCorrectHistory={(entryId, summary) => void applyProjectUpdate((project) => correctHistoryEntry(project, entryId, summary))}
             />
             <FeedbackPanel
               project={selectedProject}

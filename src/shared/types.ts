@@ -106,6 +106,7 @@ export type HistoryEventType =
   | 'project-paused'
   | 'project-resumed'
   | 'ai-activity-recorded'
+  | 'artifact-added'
   | 'feedback-added'
   | 'validation-recorded'
   | 'record-corrected'
