@@ -157,6 +157,25 @@ export interface WorkbenchData {
   projects: ProjectRecord[]
 }
 
+export interface ProjectImportResult {
+  project: ProjectRecord
+  created: boolean
+}
+
+export interface WorkbenchBridge {
+  listProjects: () => Promise<ProjectRecord[]>
+  importProjectFolder: (rootPath: string) => Promise<ProjectImportResult>
+  saveProject: (project: ProjectRecord) => Promise<ProjectRecord>
+  pickProjectFolder: () => Promise<string | null>
+  pickAttachment: () => Promise<string | null>
+  copyAttachment: (
+    sourcePath: string,
+    projectId: string,
+    stageId?: WorkflowStageId | null,
+    taskId?: string | null,
+  ) => Promise<ArtifactRecord>
+}
+
 export interface AddTaskInput {
   title: string
   stageId: WorkflowStageId

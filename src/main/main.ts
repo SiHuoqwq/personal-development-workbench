@@ -1,5 +1,63 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'node:path'
+import type { ProjectRecord, WorkflowStageId } from '../shared/types'
+import { copyAttachment } from './attachment-store'
+import { importProjectFolder } from './project-import'
+import { ProjectStore } from './project-store'
+
+function createProjectStore(): ProjectStore {
+  return new ProjectStore(join(app.getPath('userData'), 'workbench.json'))
+}
+
+function registerIpcHandlers() {
+  ipcMain.handle('workbench:list-projects', async () => {
+    const data = await createProjectStore().load()
+    return data.projects
+  })
+
+  ipcMain.handle('workbench:import-project-folder', async (_event, rootPath: string) => {
+    const store = createProjectStore()
+    const result = await importProjectFolder(rootPath, await store.load())
+    await store.upsertProject(result.project)
+    return result
+  })
+
+  ipcMain.handle('workbench:save-project', async (_event, project: ProjectRecord) => {
+    await createProjectStore().upsertProject(project)
+    return project
+  })
+
+  ipcMain.handle('workbench:pick-project-folder', async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openDirectory'] })
+    return result.canceled ? null : result.filePaths[0] ?? null
+  })
+
+  ipcMain.handle('workbench:pick-attachment', async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+    })
+    return result.canceled ? null : result.filePaths[0] ?? null
+  })
+
+  ipcMain.handle(
+    'workbench:copy-attachment',
+    async (
+      _event,
+      sourcePath: string,
+      projectId: string,
+      stageId?: WorkflowStageId | null,
+      taskId?: string | null,
+    ) =>
+      copyAttachment(
+        sourcePath,
+        projectId,
+        join(app.getPath('userData'), 'attachments'),
+        stageId ?? null,
+        taskId ?? null,
+      ),
+  )
+}
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -23,6 +81,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  registerIpcHandlers()
   createWindow()
 
   app.on('activate', () => {
