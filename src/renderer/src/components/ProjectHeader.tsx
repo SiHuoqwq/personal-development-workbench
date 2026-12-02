@@ -17,6 +17,11 @@ export default function ProjectHeader({ project, onPause, onResume }: ProjectHea
         <p className="eyebrow">PROJECT / {project.id.slice(-6).toUpperCase()}</p>
         <h1>{project.name}</h1>
         <p className="project-path" title={project.rootPath}>{project.rootPath}</p>
+        <div className="project-header__resume-line">
+          <span>当前阶段 <strong>{project.resumeSnapshot.currentStage}</strong></span>
+          <span>当前任务 <strong>{project.resumeSnapshot.currentTask ?? '尚未指定'}</strong></span>
+          <span>最近完成 <strong>{project.resumeSnapshot.recentCompletion ?? '尚未记录'}</strong></span>
+        </div>
       </div>
       <div className="project-header__controls">
         <div className="progress-chip">

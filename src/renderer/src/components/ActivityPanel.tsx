@@ -6,9 +6,25 @@ interface ActivityPanelProps {
   project: ProjectRecord
   stageId: WorkflowStageId
   onRecord: (input: AiActivityInput) => void
+  onSelectStage: (stageId: WorkflowStageId) => void
 }
 
-export default function ActivityPanel({ project, stageId, onRecord }: ActivityPanelProps) {
+const historyLabels: Record<string, string> = {
+  'project-imported': '项目导入',
+  'stage-confirmed': '阶段确认',
+  'stage-advanced': '阶段推进',
+  'task-created': '创建任务',
+  'task-activated': '开始任务',
+  'task-completed': '完成任务',
+  'project-paused': '项目暂停',
+  'project-resumed': '项目恢复',
+  'ai-activity-recorded': 'AI 工作',
+  'feedback-added': '提交反馈',
+  'validation-recorded': '验证记录',
+  'record-corrected': '记录修正',
+}
+
+export default function ActivityPanel({ project, stageId, onRecord, onSelectStage }: ActivityPanelProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const stageActivities = project.activities
     .filter((activity) => activity.stageId === stageId)
@@ -53,6 +69,34 @@ export default function ActivityPanel({ project, stageId, onRecord }: ActivityPa
             {activity.files.length > 0 && <small className="activity-files">文件：{activity.files.join(' · ')}</small>}
           </article>
         ))}
+      </div>
+      <div className="history-section">
+        <div className="stage-detail__section-heading">
+          <span>项目历史</span>
+          <span className="muted-count">{project.history.length.toString().padStart(2, '0')}</span>
+        </div>
+        <div className="history-list">
+          {project.history.slice().sort((left, right) => left.createdAt.localeCompare(right.createdAt)).map((entry) => {
+            const task = entry.taskId ? project.tasks.find((candidate) => candidate.id === entry.taskId) : null
+            return (
+              <article className="history-row" key={entry.id}>
+                <span className="history-row__marker" aria-hidden="true" />
+                <div className="history-row__body">
+                  <div className="history-row__meta">
+                    <span>{historyLabels[entry.type] ?? entry.type}</span>
+                    <time>{new Date(entry.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
+                  </div>
+                  <strong>{entry.summary}</strong>
+                  <div className="history-row__links">
+                    {entry.stageId && <button type="button" onClick={() => onSelectStage(entry.stageId!)}>阶段：{project.stages.find((stage) => stage.id === entry.stageId)?.title ?? entry.stageId}</button>}
+                    {task && <span>任务：{task.title}</span>}
+                    <span>来源：{entry.source === 'ai' ? 'AI' : entry.source === 'user' ? '你' : '系统'}</span>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
       </div>
       <ExternalAiRecordDialog
         open={dialogOpen}

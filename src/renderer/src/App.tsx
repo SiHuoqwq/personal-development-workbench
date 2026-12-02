@@ -205,6 +205,7 @@ export default function App() {
               project={selectedProject}
               stageId={activeStageId}
               onRecord={(input: AiActivityInput) => void applyProjectUpdate((project) => recordAiActivity(project, input))}
+              onSelectStage={setSelectedStageId}
             />
             <FeedbackPanel
               project={selectedProject}

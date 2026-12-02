@@ -412,6 +412,29 @@ h2 {
   white-space: nowrap;
 }
 
+.project-header__resume-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 15px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.project-header__resume-line span {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.project-header__resume-line strong {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--muted-light);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .project-header__controls {
   display: flex;
   align-items: center;
@@ -1080,6 +1103,95 @@ textarea {
 
 .activity-row__footer {
   align-items: flex-start;
+}
+
+.history-section {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.history-list {
+  display: grid;
+  gap: 0;
+  padding-left: 5px;
+}
+
+.history-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 17px 1fr;
+  gap: 10px;
+  padding: 0 0 16px;
+}
+
+.history-row:not(:last-child)::before {
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  content: "";
+  background: var(--line-strong);
+}
+
+.history-row__marker {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: 3px;
+  border: 2px solid var(--mint-deep);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.history-row__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.history-row__meta,
+.history-row__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-row__meta {
+  color: var(--mint);
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.history-row__meta time {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.history-row__body > strong {
+  color: var(--muted-light);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.history-row__links {
+  color: var(--muted);
+  font-size: 0.64rem;
+}
+
+.history-row__links button {
+  border: 0;
+  padding: 0;
+  color: var(--mint);
+  background: transparent;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.history-row__links button:hover {
+  text-decoration: underline;
 }
 
 .activity-next {

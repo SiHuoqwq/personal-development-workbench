@@ -27,6 +27,7 @@ describe('activity and validation panels', () => {
         project={makeProject()}
         stageId="implementation"
         onRecord={vi.fn()}
+        onSelectStage={vi.fn()}
       />,
     )
 

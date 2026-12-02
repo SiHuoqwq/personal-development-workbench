@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addTask, addValidation, activateTask } from '../../shared/project-state'
+import { addFeedback, addTask, addValidation, activateTask, recordAiActivity } from '../../shared/project-state'
 import { createProjectRecord } from '../../shared/workflow'
 import type { WorkbenchBridge } from '../../shared/types'
 import App from './App'
@@ -37,6 +37,22 @@ describe('workbench shell', () => {
       completionCriteria: '显示当前上下文和下一步',
     })
     project = activateTask(project, project.tasks[0].id)
+    project = recordAiActivity(project, {
+      source: 'external',
+      tool: 'Codex',
+      skills: ['writing-plans'],
+      stageId: 'problem-definition',
+      taskId: project.tasks[0].id,
+      goal: '整理恢复流程',
+      result: '已记录恢复上下文',
+    })
+    project = addFeedback(project, {
+      stageId: 'problem-definition',
+      taskId: project.tasks[0].id,
+      summary: '需要显示最近活动',
+      reproductionSteps: '重新打开项目',
+      expectedResult: '看到上次进度',
+    })
     project = addValidation(project, {
       stageId: 'problem-definition',
       taskId: project.tasks[0].id,
@@ -53,5 +69,8 @@ describe('workbench shell', () => {
     expect(screen.getAllByText('恢复工作台').length).toBeGreaterThan(0)
     expect(screen.getAllByText('显示当前上下文和下一步').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/页面已恢复/).length).toBeGreaterThan(0)
+    expect(screen.getByText('项目历史')).toBeInTheDocument()
+    expect(screen.getByText('记录 AI 工作：Codex')).toBeInTheDocument()
+    expect(screen.getByText('提交反馈：需要显示最近活动')).toBeInTheDocument()
   })
 })
