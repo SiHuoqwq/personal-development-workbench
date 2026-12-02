@@ -15,11 +15,11 @@ export default function FeedbackPanel({ project, stageId, onAdd, onAttach }: Fee
   const [attachments, setAttachments] = useState<ArtifactRecord[]>([])
   const [attaching, setAttaching] = useState(false)
   const feedback = project.feedback.filter((item) => item.stageId === stageId).slice().reverse()
+  const taskId = project.tasks.find((task) => task.id === project.currentTaskId && task.stageId === stageId)?.id ?? null
 
   async function handleAttach() {
     setAttaching(true)
     try {
-      const taskId = project.tasks.find((task) => task.id === project.currentTaskId && task.stageId === stageId)?.id ?? null
       const artifact = await onAttach(stageId, taskId)
       if (artifact) {
         setAttachments((current) => [...current, artifact])
@@ -36,7 +36,7 @@ export default function FeedbackPanel({ project, stageId, onAdd, onAttach }: Fee
     }
     onAdd({
       stageId,
-      taskId: project.currentTaskId,
+      taskId,
       summary,
       reproductionSteps,
       expectedResult,

@@ -20,11 +20,11 @@ export default function ValidationPanel({ project, stageId, onAdd, onAttach }: V
   const [attachments, setAttachments] = useState<ArtifactRecord[]>([])
   const [attaching, setAttaching] = useState(false)
   const validations = project.validations.filter((item) => item.stageId === stageId).slice().reverse()
+  const taskId = project.tasks.find((task) => task.id === project.currentTaskId && task.stageId === stageId)?.id ?? null
 
   async function handleAttach() {
     setAttaching(true)
     try {
-      const taskId = project.tasks.find((task) => task.id === project.currentTaskId && task.stageId === stageId)?.id ?? null
       const artifact = await onAttach(stageId, taskId)
       if (artifact) {
         setAttachments((current) => [...current, artifact])
@@ -41,7 +41,7 @@ export default function ValidationPanel({ project, stageId, onAdd, onAttach }: V
     }
     onAdd({
       stageId,
-      taskId: project.currentTaskId,
+      taskId,
       result,
       notes,
       artifactIds: attachments.map((artifact) => artifact.id),
