@@ -1,12 +1,15 @@
 {
   "name": "personal-development-workbench",
   "version": "0.1.0",
+  "description": "管理本地开发项目、AI 工作记录和验证结果的个人桌面工作台",
+  "author": "SiHuoqwq",
   "private": true,
   "type": "module",
   "main": "./out/main/main.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
     "preview": "electron-vite preview",
     "test": "vitest",
     "test:desktop-import": "npm run build && node scripts/check-desktop-import.cjs",
@@ -26,6 +29,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.1",
     "electron": "^39.2.7",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^5.0.0",
     "jsdom": "^27.1.0",
     "typescript": "^5.9.3",

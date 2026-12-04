@@ -1,0 +1,19 @@
+appId: io.github.sihuoqwq.personal-development-workbench
+productName: personal-development-workbench
+directories:
+  output: release
+files:
+  - out/**/*
+  - package.json
+# The Codex SDK locates and spawns its platform-specific CLI on disk.
+asar: false
+npmRebuild: false
+win:
+  executableName: PersonalDevelopmentWorkbench
+  artifactName: Personal-Development-Workbench-Setup-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: 个人开发工作台
