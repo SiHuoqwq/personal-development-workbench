@@ -1,5 +1,9 @@
 # 个人开发工作台
 
+**[下载 Windows x64 安装包（v0.1.0）](https://github.com/SiHuoqwq/personal-development-workbench/releases/download/v0.1.0/Personal-Development-Workbench-Setup-0.1.0-x64.exe)** · [查看发布说明和 SHA-256 校验值](https://github.com/SiHuoqwq/personal-development-workbench/releases/tag/v0.1.0)
+
+运行安装包，在开始菜单打开「个人开发工作台」，点击「导入已有项目」选择本地文件夹即可开始使用。安装包自带运行环境。使用内置 Codex 时，请在本机配置自己的 Codex 登录。
+
 隔几天重新打开一个项目，怎么知道上次做到哪里、为什么这样改、接下来先做什么？
 
 个人开发工作台是一款基于 Electron、React 和 TypeScript 的本地桌面应用。把已有项目文件夹导入后，可以按阶段记录方案、任务、AI 工作、使用反馈和验证结果。下次打开时，工作台会恢复上次选中的项目，在「继续工作」里显示当前任务和下一步。
@@ -19,7 +23,7 @@
 
 工作台内置 Codex，可选择只读分析或在项目中开发并同步结果。平时使用 DSH、WorkBuddy 或外部 Codex 对话，也可以通过「记录 AI 工作」把目标、结果和下一步留在对应阶段。
 
-## 在本地运行
+## 从源码运行
 
 准备 Git、Node.js 22.12 或更高的 22.x 版本，以及 npm。在终端运行：
 
