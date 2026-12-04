@@ -1,6 +1,8 @@
+import DeleteAction from './DeleteAction'
 import type { ProjectRecord } from '../../../shared/types'
 
 interface ProjectSidebarProps {
+  onDelete: (id: string) => Promise<boolean>
   projects: ProjectRecord[]
   selectedProjectId: string | null
   onSelectProject: (projectId: string) => void
@@ -12,6 +14,7 @@ export default function ProjectSidebar({
   selectedProjectId,
   onSelectProject,
   onImport,
+  onDelete,
 }: ProjectSidebarProps) {
   return (
     <aside className="sidebar">
@@ -30,7 +33,7 @@ export default function ProjectSidebar({
 
       <div className="project-list">
         {projects.map((project) => (
-          <button
+          <div key={project.id}><button
             className={`project-list__item ${selectedProjectId === project.id ? 'project-list__item--active' : ''}`}
             key={project.id}
             type="button"
@@ -42,6 +45,8 @@ export default function ProjectSidebar({
               <small>{project.resumeSnapshot.currentStage}</small>
             </span>
           </button>
+          {selectedProjectId === project.id && <DeleteAction label="删除项目" detail={`从工作台移除「${project.name}」及其记录，本地项目文件夹会保留。`} onDelete={() => onDelete(project.id)} />}
+          </div>
         ))}
       </div>
 

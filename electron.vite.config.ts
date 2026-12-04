@@ -15,6 +15,8 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: resolve(__dirname, 'src/main/preload.ts'),
+        // Sandboxed Electron windows load a CommonJS preload.
+        output: { format: 'cjs', entryFileNames: '[name].cjs' },
       },
     },
     plugins: [externalizeDepsPlugin()],

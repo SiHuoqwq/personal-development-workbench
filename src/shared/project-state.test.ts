@@ -121,7 +121,7 @@ describe('project state', () => {
       notes: '仍有问题',
     })
 
-    expect(() => confirmStage(project, 'validation')).toThrow('Validation requires a passed result')
+    expect(() => confirmStage(project, 'validation')).toThrow('本轮验证')
   })
 
   it('keeps task activation and completion inside the current stage', () => {

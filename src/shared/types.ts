@@ -64,6 +64,7 @@ export interface AiActivityRecord {
 }
 
 export interface ArtifactRecord {
+  draftFor?: 'feedback' | 'validation'
   id: string
   projectId: string
   name: string
@@ -83,6 +84,7 @@ export interface FeedbackRecord {
   reproductionSteps: string
   expectedResult: string
   artifactIds: string[]
+  modificationNote?: string
   createdAt: string
 }
 
@@ -93,6 +95,7 @@ export interface ValidationRecord {
   result: ValidationResult
   notes: string
   artifactIds: string[]
+  feedbackId?: string | null
   createdAt: string
 }
 
@@ -108,7 +111,12 @@ export type HistoryEventType =
   | 'ai-activity-recorded'
   | 'artifact-added'
   | 'feedback-added'
+  | 'feedback-modified'
   | 'validation-recorded'
+  | 'stage-baseline-recorded'
+  | 'custom-stage-added'
+  | 'project-delivered'
+  | 'iteration-started'
   | 'record-corrected'
 
 export interface HistoryEntry {
@@ -134,6 +142,8 @@ export interface ResumeSnapshot {
 }
 
 export interface ProjectRecord {
+  description?: string
+  iterationValidationStart?: number
   id: string
   name: string
   rootPath: string
@@ -152,6 +162,31 @@ export interface ProjectRecord {
   artifacts: ArtifactRecord[]
   history: HistoryEntry[]
   resumeSnapshot: ResumeSnapshot
+  nextStep?: string
+  planning?: PlanningRecord
+  codexThreadId?: string | null
+}
+
+export interface ProblemDefinition {
+  problem: string
+  targetUser: string
+  scenario: string
+  successCriteria: string
+}
+
+export interface PlanningOption {
+  id: string
+  name: string
+  pros: string[]
+  cons: string[]
+}
+
+export interface PlanningRecord {
+  problemDefinition: ProblemDefinition
+  options: PlanningOption[]
+  chosenOptionId: string | null
+  chosenOptionRationale: string
+  updatedAt: string
 }
 
 export interface WorkbenchData {
@@ -164,8 +199,10 @@ export interface ProjectImportResult {
 }
 
 export interface WorkbenchBridge {
+  deleteProject?: (id: string) => Promise<void>
+  uploadImage?: (projectId: string, stageId: string, taskId: string | null, name: string, type: string, bytes: Uint8Array) => Promise<ArtifactRecord>
   listProjects: () => Promise<ProjectRecord[]>
-  importProjectFolder: (rootPath: string) => Promise<ProjectImportResult>
+  importProjectFolder: (rootPath: string, startingStageId?: WorkflowStageId) => Promise<ProjectImportResult>
   saveProject: (project: ProjectRecord) => Promise<ProjectRecord>
   pickProjectFolder: () => Promise<string | null>
   pickAttachment: () => Promise<string | null>
@@ -175,6 +212,11 @@ export interface WorkbenchBridge {
     stageId?: WorkflowStageId | null,
     taskId?: string | null,
   ) => Promise<ArtifactRecord>
+  readAttachment?: (projectId: string, artifactId: string) => Promise<string>
+  runCodexTask?: (
+    input: CodexTaskInput,
+    onProgress?: (event: CodexProgressEvent) => void,
+  ) => Promise<CodexTaskResult>
 }
 
 export interface AddTaskInput {
@@ -212,4 +254,53 @@ export interface ValidationInput {
   result: ValidationResult
   notes: string
   artifactIds?: string[]
+  feedbackId?: string | null
 }
+
+export interface CodexTaskInput {
+  projectId: string
+  projectRoot: string
+  stageId: WorkflowStageId
+  taskId: string | null
+  prompt: string
+  skills: string[]
+  threadId?: string | null
+  mode?: 'plan' | 'develop'
+  requestId?: string
+}
+
+export interface CodexTaskItem {
+  title: string
+  description: string
+  completionCriteria: string
+  dependencies: string[]
+  skills: string[]
+}
+
+export interface CodexPlanOutput {
+  summary: string
+  tasks: CodexTaskItem[]
+  nextAction: string
+  workbench?: CodexWorkbenchUpdate
+}
+
+export interface CodexWorkbenchUpdate {
+  problemDefinition?: Partial<ProblemDefinition>
+  options?: PlanningOption[]
+  chosenOptionId?: string | null
+  chosenOptionRationale?: string
+  nextStep?: string
+  feedback?: FeedbackInput[]
+  validations?: ValidationInput[]
+}
+
+export interface CodexTaskResult {
+  threadId: string | null
+  response: string
+  structured: CodexPlanOutput | null
+}
+
+export type CodexProgressEvent =
+  | { type: 'started'; message: string }
+  | { type: 'item'; message: string; itemType: string }
+  | { type: 'completed'; message: string }

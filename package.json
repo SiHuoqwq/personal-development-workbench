@@ -9,9 +9,11 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "test": "vitest",
+    "test:desktop-import": "npm run build && node scripts/check-desktop-import.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@openai/codex-sdk": "^0.173.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

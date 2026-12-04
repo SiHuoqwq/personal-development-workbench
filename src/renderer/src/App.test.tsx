@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addFeedback, addTask, addValidation, activateTask, recordAiActivity } from '../../shared/project-state'
 import { createProjectRecord } from '../../shared/workflow'
@@ -70,7 +70,11 @@ describe('workbench shell', () => {
     expect(screen.getAllByText('显示当前上下文和下一步').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/页面已恢复/).length).toBeGreaterThan(0)
     expect(screen.getByText('项目历史')).toBeInTheDocument()
+    expect(screen.queryByText('记录 AI 工作：Codex')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /项目历史/ }))
     expect(screen.getByText('记录 AI 工作：Codex')).toBeInTheDocument()
     expect(screen.getByText('提交反馈：需要显示最近活动')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '下一页' }))
+    expect(screen.getByText('项目导入')).toBeInTheDocument()
   })
 })

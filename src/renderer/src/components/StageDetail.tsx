@@ -1,19 +1,25 @@
 import { useState } from 'react'
 import type { AddTaskInput, ProjectRecord, TaskRecord, WorkflowStageId } from '../../../shared/types'
+import DeleteAction from './DeleteAction'
 import ConfirmGate from './ConfirmGate'
 
 interface StageDetailProps {
   project: ProjectRecord
   stageId: WorkflowStageId
+  onDeleteTask?: (id: string) => Promise<boolean>
   onAddTask: (input: AddTaskInput) => void
   onActivateTask: (taskId: string) => void
   onCompleteTask: (taskId: string, note: string) => void
   onConfirmStage: (note: string) => void
   onAdvanceStage: () => void
+  onUpdate?: (change: (project: ProjectRecord) => ProjectRecord) => Promise<boolean>
+  onCompleteDelivery?: () => void
+  onStartNewIteration?: () => void
 }
 
-function TaskRow({ task, canAct, onActivate, onComplete }: {
+function TaskRow({ task, canAct, onDelete, onActivate, onComplete }: {
   task: TaskRecord
+  onDelete?: () => Promise<boolean>
   canAct: boolean
   onActivate: () => void
   onComplete: (note: string) => void
@@ -44,6 +50,7 @@ function TaskRow({ task, canAct, onActivate, onComplete }: {
           )}
         </div>
       )}
+      {onDelete && <DeleteAction label="删除任务" onDelete={onDelete} />}
     </article>
   )
 }
@@ -52,10 +59,14 @@ export default function StageDetail({
   project,
   stageId,
   onAddTask,
+  onDeleteTask,
   onActivateTask,
   onCompleteTask,
   onConfirmStage,
   onAdvanceStage,
+  onUpdate,
+  onCompleteDelivery,
+  onStartNewIteration,
 }: StageDetailProps) {
   const stage = project.stages.find((candidate) => candidate.id === stageId)
   const [title, setTitle] = useState('')
@@ -69,6 +80,35 @@ export default function StageDetail({
   const tasks = project.tasks.filter((task) => task.stageId === currentStage.id)
   const isCurrent = project.currentStageId === currentStage.id
   const isLastStage = currentStage.order === Math.max(...project.stages.map((candidate) => candidate.order))
+
+  if (project.status === 'completed' && isCurrent) {
+    return (
+      <section className="stage-detail panel">
+        <div className="stage-detail__header">
+          <div>
+            <p className="eyebrow">DELIVERY COMPLETE</p>
+            <h2>项目已完成交付</h2>
+            <p className="stage-detail__description">可以保留当前记录，或者从问题定义阶段开始下一轮迭代。</p>
+          </div>
+          <span className="status-pill status-pill--completed">已完成</span>
+        </div>
+        {tasks.map(task => <TaskRow key={task.id} task={task} canAct={false} onActivate={() => {}} onComplete={() => {}} onDelete={onDeleteTask && (() => onDeleteTask(task.id))} />)}
+        <div className="advance-strip">
+          <div>
+            <strong>准备下一轮</strong>
+            <span>继续沿用已有项目记录和反馈。</span>
+          </div>
+          <button className="button button--primary" type="button" onClick={() => {
+            if (onStartNewIteration) {
+              onStartNewIteration()
+            } else if (onUpdate) {
+              void onUpdate((current) => ({ ...current, status: 'active' }))
+            }
+          }}>开始新一轮迭代</button>
+        </div>
+      </section>
+    )
+  }
 
   function handleAddTask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -95,6 +135,7 @@ export default function StageDetail({
         <span>任务</span>
         <span className="muted-count">{tasks.length.toString().padStart(2, '0')}</span>
       </div>
+      {stage.confirmationNote && <p className="stage-detail__description">确认备注：{stage.confirmationNote}</p>}
       <div className="task-list">
         {tasks.length === 0 ? (
           <div className="task-list__empty">还没有任务，把下一步拆成一个可以完成的动作。</div>
@@ -102,6 +143,7 @@ export default function StageDetail({
           <TaskRow
             key={task.id}
             task={task}
+            onDelete={onDeleteTask && (() => onDeleteTask(task.id))}
             canAct={isCurrent}
             onActivate={() => onActivateTask(task.id)}
             onComplete={(note) => onCompleteTask(task.id, note)}
@@ -125,6 +167,15 @@ export default function StageDetail({
             <span>可以进入流程中的下一站。</span>
           </div>
           <button className="button button--primary" type="button" onClick={onAdvanceStage}>进入下一阶段</button>
+        </div>
+      )}
+      {isCurrent && isLastStage && stage.confirmedAt && (
+        <div className="advance-strip">
+          <div>
+            <strong>交付条件已确认</strong>
+            <span>完成项目交付后，可以从头开始下一轮迭代。</span>
+          </div>
+          <button className="button button--primary" type="button" onClick={onCompleteDelivery}>完成项目交付</button>
         </div>
       )}
     </section>

@@ -1,0 +1,267 @@
+.planning-panel,
+.resume-panel {
+  display: grid;
+  gap: 24px;
+}
+
+.planning-panel__hint,
+.resume-panel__updated {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.planning-form,
+.planning-option-add {
+  display: grid;
+  gap: 18px;
+}
+
+.planning-form label,
+.planning-option-add label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted-light);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.planning-form input,
+.planning-form textarea,
+.planning-form select,
+.planning-option-add input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px 14px;
+  color: var(--text);
+  background: rgba(7, 13, 20, 0.4);
+  resize: vertical;
+}
+
+.planning-form input:focus,
+.planning-form textarea:focus,
+.planning-form select:focus,
+.planning-option-add input:focus,
+.resume-next-step input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.08);
+}
+
+.planning-form__row,
+.planning-option-add,
+.planning-confirmation__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.planning-option-add {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.planning-option-add input {
+  min-height: 44px;
+}
+
+.planning-form__footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.planning-save-status {
+  color: var(--muted-light);
+  font-size: 0.78rem;
+}
+
+.planning-save-status--saved {
+  color: var(--accent);
+}
+
+.planning-save-status--failed {
+  color: var(--danger);
+}
+
+.planning-options {
+  display: grid;
+  gap: 12px;
+}
+
+.planning-option {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: rgba(20, 32, 44, 0.48);
+}
+
+.planning-option__heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.planning-option__index {
+  color: var(--accent);
+  font-family: "Courier New", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.planning-remove {
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.74rem;
+}
+
+.planning-remove:hover {
+  color: var(--danger);
+}
+
+.planning-empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.planning-confirmation {
+  display: grid;
+  gap: 9px;
+  padding: 18px;
+  border-left: 2px solid var(--accent);
+  background: rgba(var(--accent-rgb), 0.055);
+}
+
+.planning-confirmation__label,
+.planning-confirmation__columns span,
+.resume-card span,
+.resume-detail > span {
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.planning-confirmation strong {
+  font-size: 1.05rem;
+}
+
+.planning-confirmation__columns {
+  margin-top: 4px;
+}
+
+.planning-confirmation__columns p {
+  margin: 7px 0 0;
+  color: var(--muted-light);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.resume-panel {
+  gap: 20px;
+}
+
+.resume-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.resume-card {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(7, 13, 20, 0.25);
+}
+
+.resume-card strong {
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resume-card--next {
+  grid-column: 1 / -1;
+  border-color: rgba(var(--accent-rgb), 0.2);
+}
+
+.resume-next-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.resume-next-step input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: rgba(7, 13, 20, 0.4);
+}
+
+.resume-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.resume-detail {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.resume-detail p {
+  margin: 8px 0 0;
+  color: var(--muted-light);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.resume-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.resume-tags span {
+  padding: 5px 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 999px;
+  color: var(--accent);
+  font-family: "Courier New", monospace;
+  font-size: 0.68rem;
+}
+
+.resume-panel__continue {
+  justify-self: start;
+}
+
+@media (max-width: 760px) {
+  .planning-form__row,
+  .planning-confirmation__columns,
+  .resume-grid,
+  .resume-details {
+    grid-template-columns: 1fr;
+  }
+
+  .resume-card--next {
+    grid-column: auto;
+  }
+}

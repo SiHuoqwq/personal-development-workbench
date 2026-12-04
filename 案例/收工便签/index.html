@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收工便签</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #232323; background: #efeee9; font: 16px/1.6 "Microsoft YaHei", sans-serif; }
+  main { max-width: 620px; margin: 6vh auto; padding: 32px clamp(20px, 5vw, 44px); border-top: 4px solid #272625; background: #fffefa; }
+  h1 { margin: 0 0 20px; font-size: 32px; }
+  label { font-weight: 650; }
+  textarea { display:block; margin: 10px 0 16px; width: 100%; min-height: 90px; padding: 12px; resize: vertical; font: inherit; background: white; border: 1px solid #8a8984; border-radius: 4px; }
+  button { padding: 8px 18px; color: white; background: #262522; border: 0; border-radius: 4px; font: inherit; cursor: pointer; }
+  output { margin-left: 12px; font-size: 14px; }
+  section { margin-top: 24px; padding-top: 12px; border-top: 1px solid #ceccc4; }
+  h2 { margin:0; color: #5a5853; font-size: 14px; }
+  p { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>收工便签</h1>
+  <form>
+    <label for="action">下次打开项目，先做什么？</label>
+    <textarea id="action" placeholder="写下一件可以直接开始的事"></textarea>
+    <button type="submit">保存下一步</button><output aria-live="polite"></output>
+  </form>
+  <section><h2>已保存的行动</h2><p id="saved"></p></section>
+</main>
+<script>
+  const field = document.querySelector('textarea')
+  const saved = document.querySelector('#saved')
+  const status = document.querySelector('output')
+  const storageKey = 'workbench-example-end-of-day-note'
+  function restore() {
+    const value = localStorage.getItem(storageKey) || ''
+    field.value = value
+    saved.textContent = value.trim() || '暂无行动'
+  }
+  restore()
+  document.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault()
+    const action = field.value.trim()
+    if (!action) {
+      status.textContent = '请先写下一步行动'
+      field.focus()
+      return
+    }
+    localStorage.setItem(storageKey, action)
+    restore()
+    status.textContent = '已保存'
+  })
+</script>
+</html>

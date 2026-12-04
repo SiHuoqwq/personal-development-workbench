@@ -56,17 +56,28 @@ function updateProject(project: ProjectRecord, updater: (current: ProjectRecord)
   return withResumeSnapshot(updater(project))
 }
 
+export function currentIterationValidations(project: ProjectRecord): ValidationRecord[] {
+  if (project.iterationValidationStart !== undefined) return project.validations.slice(project.iterationValidationStart)
+  // Both lists are append-only. Event order also distinguishes rounds started in the same millisecond.
+  const events = project.history.map((entry) => entry.type)
+  const boundary = events.lastIndexOf('iteration-started')
+  if (boundary < 0) return project.validations
+  const count = events.slice(boundary + 1).filter((type) => type === 'validation-recorded').length
+  return project.validations.slice(project.validations.length - count)
+}
+
+function requireCurrentValidation(project: ProjectRecord, stageId: WorkflowStageId) {
+  if (stageId !== 'validation') return
+  const latest = currentIterationValidations(project).filter((record) => record.stageId === stageId).at(-1)
+  if (latest?.result !== 'passed') throw new Error('请先记录本轮验证，并确保最近一次结果为通过。')
+}
+
 export function confirmStage(project: ProjectRecord, stageId: WorkflowStageId, note = ''): ProjectRecord {
   const stage = getStage(project, stageId)
   if (stageId !== project.currentStageId) {
     throw new Error('Only the current stage can be confirmed')
   }
-  if (stageId === 'validation') {
-    const latestValidation = project.validations.filter((validation) => validation.stageId === stageId).at(-1)
-    if (latestValidation?.result !== 'passed') {
-      throw new Error('Validation requires a passed result')
-    }
-  }
+  requireCurrentValidation(project, stageId)
   if (stage.confirmedAt) {
     return project
   }
@@ -106,6 +117,7 @@ export function advanceStage(project: ProjectRecord, stageId: WorkflowStageId): 
   if (!stage.confirmedAt) {
     throw new Error('Stage requires explicit confirmation')
   }
+  requireCurrentValidation(project, stageId)
   const orderedStages = [...project.stages].sort((a, b) => a.order - b.order)
   const currentIndex = orderedStages.findIndex((candidate) => candidate.id === stageId)
   const nextStage = orderedStages[currentIndex + 1]
@@ -118,6 +130,7 @@ export function advanceStage(project: ProjectRecord, stageId: WorkflowStageId): 
       {
         ...project,
         currentStageId: nextStage.id,
+        nextStep: undefined,
         currentTaskId: null,
         status: 'active',
         stages: project.stages.map((candidate) =>
@@ -323,6 +336,35 @@ export function addFeedback(project: ProjectRecord, input: FeedbackInput): Proje
   )
 }
 
+export function updateFeedbackModification(
+  project: ProjectRecord,
+  feedbackId: string,
+  modificationNote: string,
+): ProjectRecord {
+  const feedback = project.feedback.find((candidate) => candidate.id === feedbackId)
+  if (!feedback) {
+    throw new Error(`Unknown feedback: ${feedbackId}`)
+  }
+  const note = modificationNote.trim()
+  return updateProject(project, () =>
+    addHistory(
+      {
+        ...project,
+        feedback: project.feedback.map((candidate) => candidate.id === feedbackId
+          ? { ...candidate, modificationNote: note || undefined }
+          : candidate),
+      },
+      {
+        type: 'feedback-modified',
+        summary: `记录反馈修改：${feedback.summary}`,
+        stageId: feedback.stageId,
+        taskId: feedback.taskId,
+        source: 'user',
+      },
+    ),
+  )
+}
+
 export function addValidation(project: ProjectRecord, input: ValidationInput): ProjectRecord {
   const validation: ValidationRecord = {
     id: createId('validation'),
@@ -331,6 +373,7 @@ export function addValidation(project: ProjectRecord, input: ValidationInput): P
     result: input.result,
     notes: input.notes.trim(),
     artifactIds: input.artifactIds ?? [],
+    feedbackId: input.feedbackId ?? null,
     createdAt: now(),
   }
   return updateProject(project, () =>
@@ -399,18 +442,22 @@ export function createResumeSnapshot(project: ProjectRecord): ResumeSnapshot {
   const currentTask = project.tasks.find((task) => task.id === project.currentTaskId)
   const latestCompletion = [...project.history]
     .reverse()
-    .find((entry) => entry.type === 'task-completed' || entry.type === 'stage-advanced' || entry.type === 'project-imported')
+    .find((entry) => ['project-delivered', 'task-completed', 'stage-advanced', 'project-imported'].includes(entry.type))
   const latestFeedback = project.feedback.at(-1)
-  const latestValidation = project.validations.at(-1)
-  const latestCurrentValidation = project.validations.filter((validation) => validation.stageId === project.currentStageId).at(-1)
+  const validations = currentIterationValidations(project)
+  const latestValidation = validations.at(-1)
+  const latestCurrentValidation = validations.filter((validation) => validation.stageId === project.currentStageId).at(-1)
   const recentAiTools = [...new Set(project.activities.slice(-5).reverse().map((activity) => activity.tool))]
-  let nextAction = currentTask?.title ?? currentStage?.description ?? '选择一个下一步动作'
+  let nextAction = project.nextStep?.trim() || currentTask?.title || currentStage?.description || '选择一个下一步动作'
   let waitingFor = '用户'
-  if (project.status === 'paused') {
-    nextAction = project.pauseReason ?? '恢复项目并继续工作'
+  if (project.status === 'completed') {
+    nextAction = '查看交付记录或开始新一轮迭代'
+    waitingFor = '无'
+  } else if (project.status === 'paused') {
+    nextAction = project.nextStep || project.pauseReason || '恢复项目并继续工作'
     waitingFor = '用户'
   } else if (currentStage?.confirmedAt) {
-    nextAction = '推进到下一阶段'
+    nextAction = currentStage.order === Math.max(...project.stages.map(stage => stage.order)) ? '完成项目交付' : '推进到下一阶段'
     waitingFor = '工作台'
   } else if (currentStage?.id === 'validation' && latestCurrentValidation) {
     nextAction = latestCurrentValidation.result === 'passed'
@@ -418,7 +465,7 @@ export function createResumeSnapshot(project: ProjectRecord): ResumeSnapshot {
       : '根据验证结果继续修改'
     waitingFor = latestCurrentValidation.result === 'passed' ? '用户' : '用户或 AI'
   } else if (currentTask) {
-    nextAction = currentTask.completionCriteria
+    nextAction = project.nextStep || currentTask.completionCriteria
     waitingFor = '用户或 AI'
   }
   return {

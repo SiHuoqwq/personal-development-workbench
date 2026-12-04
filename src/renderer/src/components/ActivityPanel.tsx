@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { AiActivityInput, ProjectRecord, WorkflowStageId } from '../../../shared/types'
+import DeleteAction from './DeleteAction'
 import ExternalAiRecordDialog from './ExternalAiRecordDialog'
 
 interface ActivityPanelProps {
   project: ProjectRecord
   stageId: WorkflowStageId
+  onDelete?: (id: string) => Promise<boolean>
   onRecord: (input: AiActivityInput) => void
   onSelectStage: (stageId: WorkflowStageId) => void
   onCorrectHistory: (entryId: string, summary: string) => void
@@ -22,14 +24,24 @@ const historyLabels: Record<string, string> = {
   'ai-activity-recorded': 'AI 工作',
   'artifact-added': '添加附件',
   'feedback-added': '提交反馈',
+  'feedback-modified': '记录反馈修改',
   'validation-recorded': '验证记录',
+  'stage-baseline-recorded': '导入阶段基线',
+  'custom-stage-added': '添加自定义阶段',
+  'project-delivered': '完成项目交付',
+  'iteration-started': '开始新一轮迭代',
   'record-corrected': '记录修正',
 }
 
-export default function ActivityPanel({ project, stageId, onRecord, onSelectStage, onCorrectHistory }: ActivityPanelProps) {
+export default function ActivityPanel({ project, stageId, onRecord, onDelete, onSelectStage, onCorrectHistory }: ActivityPanelProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null)
   const [correctionSummary, setCorrectionSummary] = useState('')
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyPage, setHistoryPage] = useState(0)
+  const pageSize = 5
+  const historyEnd = project.history.length - historyPage * pageSize
+  const historyPageCount = Math.ceil(project.history.length / pageSize)
   const stageActivities = project.activities
     .filter((activity) => activity.stageId === stageId)
     .slice()
@@ -63,6 +75,7 @@ export default function ActivityPanel({ project, stageId, onRecord, onSelectStag
               <time>{new Date(activity.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
             </div>
             <strong>{activity.goal}</strong>
+            {onDelete && <DeleteAction label="删除 AI 记录" onDelete={() => onDelete(activity.id)} />}
             <p>{activity.result}</p>
             <div className="activity-row__footer">
               <div className="tag-list">
@@ -75,12 +88,16 @@ export default function ActivityPanel({ project, stageId, onRecord, onSelectStag
         ))}
       </div>
       <div className="history-section">
-        <div className="stage-detail__section-heading">
+        <button type="button" className="history-toggle" aria-expanded={historyOpen} onClick={() => {
+          setHistoryOpen(!historyOpen)
+          setHistoryPage(0)
+          setEditingHistoryId(null)
+        }}>
           <span>项目历史</span>
-          <span className="muted-count">{project.history.length.toString().padStart(2, '0')}</span>
-        </div>
-        <div className="history-list">
-          {project.history.slice().sort((left, right) => left.createdAt.localeCompare(right.createdAt)).map((entry) => {
+          <span>{project.history.length} 条 · {historyOpen ? '收起 ▴' : '展开 ▾'}</span>
+        </button>
+        {historyOpen && <div className="history-list">
+          {project.history.slice(Math.max(0, historyEnd - pageSize), historyEnd).reverse().map((entry) => {
             const task = entry.taskId ? project.tasks.find((candidate) => candidate.id === entry.taskId) : null
             return (
               <article className="history-row" key={entry.id}>
@@ -117,7 +134,12 @@ export default function ActivityPanel({ project, stageId, onRecord, onSelectStag
               </article>
             )
           })}
-        </div>
+          {historyPageCount > 1 && <nav className="history-pages" aria-label="项目历史分页">
+            <button className="text-button" type="button" disabled={historyPage === 0} onClick={() => setHistoryPage(historyPage - 1)}>上一页</button>
+            <span>{historyPage + 1} / {historyPageCount}</span>
+            <button className="text-button" type="button" disabled={historyPage + 1 >= historyPageCount} onClick={() => setHistoryPage(historyPage + 1)}>下一页</button>
+          </nav>}
+        </div>}
       </div>
       <ExternalAiRecordDialog
         open={dialogOpen}

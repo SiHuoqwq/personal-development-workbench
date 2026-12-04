@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
+import { discardManagedImage } from './attachment-store'
 import type { ProjectRecord, WorkbenchData } from '../shared/types'
 
 export class ProjectStore {
@@ -23,23 +24,44 @@ export class ProjectStore {
     await this.withLock(() => this.saveUnlocked(data))
   }
 
-  async upsertProject(project: ProjectRecord): Promise<ProjectRecord> {
+  async deleteProject(id: string): Promise<void> {
+    await this.withLock(async () => {
+      const data = await this.load()
+      const project = data.projects.find(item => item.id === id)
+      if (!project) return
+      await this.saveUnlocked({ ...data, projects: data.projects.filter(item => item.id !== id) })
+      await this.discardImages(project, [])
+    })
+  }
+
+  private async discardImages(previous: ProjectRecord, remaining: ProjectRecord['artifacts']) {
+    const kept = new Set(remaining.map(image => image.id))
+    for (const image of previous.artifacts.filter(image => !kept.has(image.id))) {
+      await discardManagedImage(join(dirname(this.filePath), 'attachments'), previous.id, image)
+        .catch(error => console.warn('清理工作台附件副本失败', error))
+    }
+  }
+
+  async upsertProject(project: ProjectRecord, existingOnly = false): Promise<ProjectRecord> {
     return this.withLock(async () => {
       const data = await this.load()
       const existingPathIndex = data.projects.findIndex(
         (candidate) => candidate.normalizedRootPath === project.normalizedRootPath,
       )
       const existingIdIndex = data.projects.findIndex((candidate) => candidate.id === project.id)
+      if (existingOnly && existingIdIndex < 0) throw new Error('项目已从工作台删除')
       if (existingPathIndex >= 0 && data.projects[existingPathIndex].id !== project.id) {
         return data.projects[existingPathIndex]
       }
       const projectIndex = existingIdIndex >= 0 ? existingIdIndex : existingPathIndex
+      const previous = data.projects[projectIndex]
       if (projectIndex === -1) {
         data.projects.push(project)
       } else {
         data.projects[projectIndex] = project
       }
       await this.saveUnlocked(data)
+      if (previous) await this.discardImages(previous, project.artifacts)
       return project
     })
   }

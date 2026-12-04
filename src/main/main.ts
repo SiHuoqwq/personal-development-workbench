@@ -1,7 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'node:path'
 import type { ProjectRecord, WorkflowStageId } from '../shared/types'
-import { copyAttachment } from './attachment-store'
+import { copyAttachment, storeImage } from './attachment-store'
+import { readAttachment } from './attachment-preview'
+import { runCodexTask } from './codex-runner'
 import { importProjectFolder } from './project-import'
 import { ProjectStore } from './project-store'
 
@@ -10,20 +12,23 @@ function createProjectStore(): ProjectStore {
 }
 
 function registerIpcHandlers() {
+  ipcMain.handle('workbench:delete-project', (_event, id: string) => createProjectStore().deleteProject(id))
+  ipcMain.handle('workbench:upload-image', (_event, projectId, stageId, taskId, name, type, bytes) =>
+    storeImage(join(app.getPath('userData'), 'attachments'), projectId, stageId, taskId, name, type, bytes))
   ipcMain.handle('workbench:list-projects', async () => {
     const data = await createProjectStore().load()
     return data.projects
   })
 
-  ipcMain.handle('workbench:import-project-folder', async (_event, rootPath: string) => {
+  ipcMain.handle('workbench:import-project-folder', async (_event, rootPath: string, startingStageId?: WorkflowStageId) => {
     const store = createProjectStore()
-    const result = await importProjectFolder(rootPath, await store.load())
+    const result = await importProjectFolder(rootPath, await store.load(), startingStageId)
     const project = await store.upsertProject(result.project)
     return { project, created: result.created && project.id === result.project.id }
   })
 
   ipcMain.handle('workbench:save-project', async (_event, project: ProjectRecord) => {
-    await createProjectStore().upsertProject(project)
+    await createProjectStore().upsertProject(project, true)
     return project
   })
 
@@ -57,6 +62,22 @@ function registerIpcHandlers() {
         taskId ?? null,
       ),
   )
+
+  ipcMain.handle('workbench:read-attachment', async (_event, projectId: string, artifactId: string) => {
+    const store = createProjectStore()
+    const data = await store.load()
+    const project = data.projects.find((candidate) => candidate.id === projectId)
+    if (!project) {
+      throw new Error('Project does not exist')
+    }
+    return readAttachment(project, artifactId, join(app.getPath('userData'), 'attachments'))
+  })
+
+  ipcMain.handle('workbench:run-codex-task', async (event, input) => runCodexTask(input, (progress) => {
+    if (!event.sender.isDestroyed()) {
+      event.sender.send('workbench:codex-progress', { requestId: input.requestId, progress })
+    }
+  }))
 }
 
 function createWindow() {
@@ -67,7 +88,7 @@ function createWindow() {
     minHeight: 720,
     backgroundColor: '#0b1118',
     webPreferences: {
-      preload: join(__dirname, '../preload/preload.mjs'),
+      preload: join(__dirname, '../preload/preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },

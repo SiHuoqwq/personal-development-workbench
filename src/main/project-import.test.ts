@@ -24,6 +24,41 @@ describe('project import', () => {
     }
   })
 
+  it('starts a first import at the requested stage without fabricating confirmations', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'workbench-starting-stage-'))
+
+    try {
+      const result = await importProjectFolder(root, { projects: [] }, 'implementation')
+      const problemDefinition = result.project.stages.find((stage) => stage.id === 'problem-definition')
+      const implementation = result.project.stages.find((stage) => stage.id === 'implementation')
+
+      expect(result.project.currentStageId).toBe('implementation')
+      expect(problemDefinition?.status).toBe('completed')
+      expect(problemDefinition?.completedAt).toEqual(expect.any(String))
+      expect(problemDefinition?.confirmedAt).toBeNull()
+      expect(implementation?.status).toBe('in-progress')
+      expect(result.project.history).toHaveLength(5)
+      expect(result.project.history.slice(1).every((entry) => entry.type === 'stage-baseline-recorded')).toBe(true)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('does not apply a new starting stage when importing an existing project again', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'workbench-existing-stage-'))
+
+    try {
+      const first = await importProjectFolder(root, { projects: [] }, 'implementation')
+      const second = await importProjectFolder(root, { projects: [first.project] }, 'feedback')
+
+      expect(second.created).toBe(false)
+      expect(second.project.currentStageId).toBe('implementation')
+      expect(second.project.stages.find((stage) => stage.id === 'problem-definition')?.confirmedAt).toBeNull()
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('rejects a path that is not an existing directory', async () => {
     await expect(importProjectFolder(join(tmpdir(), 'missing-workbench-project'), { projects: [] }))
       .rejects.toThrow('Project folder does not exist')
